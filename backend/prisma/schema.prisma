@@ -1,15 +1,62 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  email     String   @unique
+  password  String
+
+  avatar    String?
+  bio       String?
+
+  conversations ConversationUser[]
+
+  sentMessages Message[] @relation("Sender")
+
+  createdAt DateTime @default(now())
+}
+
+model Conversation {
+  id Int @id @default(autoincrement())
+
+  users ConversationUser[]
+
+  messages Message[]
+
+  createdAt DateTime @default(now())
+}
+
+model ConversationUser {
+  id Int @id @default(autoincrement())
+
+  userId Int
+  conversationId Int
+
+  user User @relation(fields: [userId], references: [id])
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+
+  @@unique([userId, conversationId])
+}
+
+model Message {
+  id Int @id @default(autoincrement())
+
+  content String
+
+  senderId Int
+  conversationId Int
+
+  sender User @relation("Sender", fields: [senderId], references: [id])
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+
+  createdAt DateTime @default(now())
 }
